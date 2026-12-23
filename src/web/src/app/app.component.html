@@ -1,0 +1,296 @@
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">JobPilot</span>
+      <span class="sub">Local Command Center</span>
+    </div>
+    <nav class="tabs">
+      <button [class.active]="tab==='master'" (click)="tab='master'">1. Master Experience</button>
+      <button [class.active]="tab==='profiles'" (click)="tab='profiles'">2. Profiles & Vault</button>
+      <button [class.active]="tab==='feed'" (click)="tab='feed'">3. Jobs & Matches ({{matches.length}})</button>
+      <button [class.active]="tab==='tailor'" (click)="tab='tailor'">4. Tailor & Diff</button>
+      <button [class.active]="tab==='apply'" (click)="tab='apply'">5. Apply & Outreach</button>
+      <button [class.active]="tab==='kanban'" (click)="tab='kanban'">6. Kanban ({{applications.length}})</button>
+    </nav>
+    <div class="user-box">
+      <label>User:</label>
+      <input [(ngModel)]="api.userId" (change)="loadAll()" />
+    </div>
+  </header>
+
+  <div *ngIf="toast" class="toast">{{toast}}</div>
+
+  <!-- 1. MASTER EXPERIENCE -->
+  <section *ngIf="tab==='master'" class="panel">
+    <div class="row-between">
+      <h2>Master Experience Bank</h2>
+      <div class="actions">
+        <button (click)="addSampleMaster()">Load Sample Profile</button>
+        <button class="primary" (click)="saveMaster()">Save Master Experience</button>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Upload Base Resume (DOCX / PDF / TXT)</h3>
+        <input type="file" accept=".docx,.pdf,.txt" (change)="onFileSelected($event)" />
+        <label style="margin-top:12px">Full Name</label>
+        <input [(ngModel)]="master.fullName" placeholder="Your Full Name" />
+        <h3 style="margin-top:16px">Skills (Click to cycle: Unreviewed → Verified → Excluded)</h3>
+        <div class="chips">
+          <span *ngFor="let s of master.skills; let i = index"
+                class="chip"
+                [class.verified]="s.status==='Verified'"
+                [class.excluded]="s.status==='Excluded'"
+                (click)="cycleSkill(i)">
+            {{s.name}} <small>({{s.status}})</small>
+          </span>
+        </div>
+        <div class="row-gap" style="margin-top:10px">
+          <input [(ngModel)]="newSkill" placeholder="Add verified skill..." (keyup.enter)="addSkill()" />
+          <button (click)="addSkill()">Add</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Experience Roles ({{master.roles.length}})</h3>
+        <div *ngFor="let r of master.roles" class="role-box">
+          <strong>{{r.title}}</strong> &#64; {{r.company}} <span class="muted">({{r.startDate}} – {{r.endDate || 'Present'}})</span>
+          <ul>
+            <li *ngFor="let b of r.bullets">{{b}}</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. PROFILES & VAULT -->
+  <section *ngIf="tab==='profiles'" class="panel grid2">
+    <div class="card">
+      <h2>Search Profiles</h2>
+      <div class="form-grid">
+        <div><label>Name</label><input [(ngModel)]="profileForm.name" /></div>
+        <div><label>Freshness</label>
+          <select [(ngModel)]="profileForm.freshness">
+            <option value="H2">2 Hours</option><option value="H24">24 Hours</option>
+            <option value="H48">48 Hours</option><option value="D7">7 Days</option>
+          </select>
+        </div>
+        <div><label>Include Titles (comma-sep)</label><input [(ngModel)]="profileForm.includeTitles" /></div>
+        <div><label>Exclude Titles</label><input [(ngModel)]="profileForm.excludeTitles" /></div>
+        <div><label>Locations</label><input [(ngModel)]="profileForm.locations" /></div>
+      </div>
+      <button class="primary" style="margin-top:10px" (click)="createProfile()">Create Profile</button>
+      <div *ngFor="let p of profiles" class="list-item">
+        <div>
+          <strong>{{p.name}}</strong> <span class="badge" *ngIf="p.active">Active</span>
+          <div class="muted">{{p.includeTitles.join(', ')}} | {{p.locations.join(', ')}}</div>
+        </div>
+        <button class="danger" (click)="deleteProfile(p.id)">Delete</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row-between">
+        <h2>Q&A Vault (AES-256-GCM)</h2>
+        <button (click)="toggleVaultReveal()">{{revealVault ? 'Mask Sensitive' : 'Reveal Values'}}</button>
+      </div>
+      <div *ngFor="let v of vault" class="list-item">
+        <div><strong>{{v.key}}</strong>: <span>{{v.value}}</span></div>
+        <span class="badge" *ngIf="v.sensitive">Sensitive</span>
+      </div>
+      <div class="row-gap" style="margin-top:12px">
+        <input [(ngModel)]="newVaultKey" placeholder="Key (e.g. notice_period)" />
+        <input [(ngModel)]="newVaultVal" placeholder="Value (e.g. 30 days)" />
+        <button class="primary" (click)="addVaultEntry()">Save</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. JOBS & MATCHES -->
+  <section *ngIf="tab==='feed'" class="panel">
+    <div class="grid2" style="margin-bottom:16px">
+      <div class="card">
+        <h3>Sync Direct ATS Board</h3>
+        <div class="row-gap">
+          <select [(ngModel)]="ingestSource" style="max-width:130px">
+            <option value="greenhouse">Greenhouse</option>
+            <option value="lever">Lever</option>
+            <option value="ashby">Ashby</option>
+          </select>
+          <input [(ngModel)]="ingestBoard" placeholder="Board token (e.g. stripe)" />
+          <input [(ngModel)]="ingestCompany" placeholder="Company name" />
+          <button class="primary" (click)="syncAts()">Sync & Score</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Paste / Import JD (LinkedIn, Naukri, etc.)</h3>
+        <div class="row-gap">
+          <input [(ngModel)]="importForm.company" placeholder="Company" />
+          <input [(ngModel)]="importForm.title" placeholder="Job Title" />
+          <input [(ngModel)]="importForm.location" placeholder="Location" />
+        </div>
+        <textarea [(ngModel)]="importForm.description" rows="2" placeholder="Paste job description..." style="margin-top:8px"></textarea>
+        <div class="row-between" style="margin-top:8px">
+          <input [(ngModel)]="importForm.url" placeholder="Job URL (optional)" style="max-width:70%" />
+          <button class="primary" (click)="importJob()">Import & Score</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="row-between">
+      <h2>Curated Match Feed</h2>
+      <button (click)="runMatching()">Re-Score All Jobs</button>
+    </div>
+
+    <div *ngFor="let item of matches" class="match-card">
+      <div class="score-pill" [class.high]="item.match.fitScore>=60">{{item.match.fitScore}}</div>
+      <div class="match-body">
+        <div class="row-between">
+          <div>
+            <strong>{{item.job.title}}</strong> &#64; {{item.job.company}}
+            <span class="muted"> · {{item.job.location}} · {{item.job.sourcePlatform}}</span>
+            <span class="badge warn" *ngIf="item.job.staleRepost">Stale Repost</span>
+            <span class="badge" *ngIf="item.match.status==='Shortlisted'">Shortlisted</span>
+          </div>
+          <div class="actions">
+            <button (click)="shortlist(item)">Shortlist</button>
+            <button class="primary" (click)="openTailor(item)">Tailor Resume</button>
+            <button class="success" (click)="openApply(item)">Apply Packet</button>
+            <button class="danger" (click)="dismiss(item)">Dismiss</button>
+          </div>
+        </div>
+        <div class="match-meta">
+          <span *ngFor="let s of item.match.matchedStrengths" class="chip verified">{{s}}</span>
+          <span *ngFor="let m of item.match.missingMandatory" class="chip excluded">Missing: {{m}}</span>
+        </div>
+        <div class="muted" style="font-size:12px">{{item.match.recommendedResume}}</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. TAILOR & DIFF -->
+  <section *ngIf="tab==='tailor'" class="panel">
+    <div *ngIf="!tailored" class="card">Select a job from the Match Feed and click <strong>Tailor Resume</strong>.</div>
+    <div *ngIf="tailored" class="card">
+      <div class="row-between">
+        <div>
+          <h2>Tailored Resume — {{selectedJob?.job?.title}} &#64; {{selectedJob?.job?.company}}</h2>
+          <span class="badge" [class.verified]="tailored.verificationPassed" [class.excluded]="!tailored.verificationPassed">
+            {{tailored.verificationPassed ? 'Fact-Check Passed' : 'Fact-Check Violations'}}
+          </span>
+          <span class="badge verified" *ngIf="tailored.approvedAt">Approved & Locked</span>
+        </div>
+        <div class="actions">
+          <button (click)="saveTailoredEdits()" [disabled]="!!tailored.approvedAt">Save Edits & Re-Verify</button>
+          <button (click)="runLint()">Run ATS Linter</button>
+          <button class="success" (click)="approveTailored()" [disabled]="!tailored.verificationPassed || !!tailored.approvedAt">Approve Resume</button>
+          <button class="primary" (click)="api.downloadExport(tailored.id, 'pdf')">Download PDF</button>
+          <button (click)="api.downloadExport(tailored.id, 'docx')">Download DOCX</button>
+        </div>
+      </div>
+
+      <div *ngIf="tailored.violations.length > 0" class="alert">
+        <div *ngFor="let v of tailored.violations"><strong>{{v.code}}</strong>: {{v.detail}}</div>
+      </div>
+
+      <div *ngIf="lintReport" class="lint-box">
+        <strong>ATS Linter: {{lintReport.passed ? 'PASSED' : 'WARNINGS'}}</strong> ·
+        Pages: {{lintReport.pageCount}} · Name in top 3 lines: {{lintReport.nameInTop3Lines}} ·
+        Zero Type 3 fonts: {{lintReport.zeroType3Fonts}} · Zero dash glitches: {{lintReport.zeroDashGlitches}}
+      </div>
+
+      <div class="grid2" style="margin-top:14px">
+        <div>
+          <h3>Base Master Experience</h3>
+          <div *ngFor="let r of master.roles" class="role-box">
+            <strong>{{r.title}}</strong> &#64; {{r.company}}
+            <ul><li *ngFor="let b of r.bullets">{{b}}</li></ul>
+          </div>
+        </div>
+        <div>
+          <h3>Tailored Version (Editable before Approval)</h3>
+          <label>Tailored Summary</label>
+          <textarea [(ngModel)]="tailored.summary" rows="3" [disabled]="!!tailored.approvedAt"></textarea>
+          <div *ngFor="let r of tailored.roles" class="role-box" style="margin-top:10px">
+            <strong>{{r.title}}</strong> &#64; {{r.company}}
+            <div *ngFor="let b of r.bullets; let bi = index" style="margin-top:6px">
+              <input [(ngModel)]="r.bullets[bi]" [disabled]="!!tailored.approvedAt" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. APPLY & OUTREACH -->
+  <section *ngIf="tab==='apply'" class="panel">
+    <div *ngIf="!selectedJob" class="card">Select a job from the Match Feed and click <strong>Apply Packet</strong>.</div>
+    <div *ngIf="selectedJob" class="grid2">
+      <div class="card">
+        <div class="row-between">
+          <h2>Apply Packet — {{selectedJob.job.company}}</h2>
+          <button class="success" (click)="markApplied()">Mark as Applied</button>
+        </div>
+        <p><a [href]="selectedJob.job.sourceUrl" target="_blank" style="color:var(--accent)">Open External ATS Link ↗</a></p>
+        <h3>Q&A Vault Copy Chips</h3>
+        <div class="chips">
+          <button *ngFor="let v of applyPacket?.vault" (click)="copyText(v.value)">Copy {{v.key}}: {{v.value}}</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row-between">
+          <h2>Outreach Drafts</h2>
+          <div class="row-gap">
+            <select [(ngModel)]="outreachTone" style="width:120px">
+              <option value="Direct">Direct</option>
+              <option value="Warm">Warm</option>
+              <option value="Executive">Executive</option>
+            </select>
+            <button class="primary" (click)="generateOutreach()">Generate</button>
+          </div>
+        </div>
+        <div *ngFor="let m of outreach" class="role-box">
+          <div class="row-between">
+            <strong>{{m.channel}} <small *ngIf="m.channel==='LinkedInNote'">({{m.body.length}}/299 chars)</small></strong>
+            <button (click)="copyText(m.body)">Copy</button>
+          </div>
+          <div *ngIf="m.subject" class="muted">Subject: {{m.subject}}</div>
+          <textarea [(ngModel)]="m.body" rows="4" style="margin-top:6px"></textarea>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. KANBAN BOARD -->
+  <section *ngIf="tab==='kanban'" class="panel">
+    <h2>Application Tracker</h2>
+    <div class="kanban">
+      <div *ngFor="let st of stages" class="kanban-col">
+        <div class="kanban-head">{{st}} ({{appsForStage(st).length}})</div>
+        <div *ngFor="let app of appsForStage(st)" class="kanban-card" (click)="selectedApp = app">
+          <strong>{{app.title}}</strong>
+          <div class="muted">{{app.company}}</div>
+          <select [ngModel]="app.stage" (ngModelChange)="moveStage(app, $event)" (click)="$event.stopPropagation()" style="margin-top:6px">
+            <option *ngFor="let s of stages" [value]="s">{{s}}</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div *ngIf="selectedApp" class="card" style="margin-top:16px">
+      <div class="row-between">
+        <h3>{{selectedApp.title}} &#64; {{selectedApp.company}} — Archived JD & Notes</h3>
+        <button (click)="selectedApp = null">Close</button>
+      </div>
+      <div class="grid2">
+        <div>
+          <label>Notes</label>
+          <textarea [(ngModel)]="selectedApp.notes" rows="4"></textarea>
+          <button class="primary" style="margin-top:8px" (click)="saveNotes(selectedApp)">Save Notes</button>
+        </div>
+        <div>
+          <label>Immutable JD Snapshot</label>
+          <pre class="jd-snap">{{selectedApp.jdSnapshot}}</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
