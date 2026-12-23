@@ -1,0 +1,16 @@
+# Local dev dependencies. Start with: docker compose up -d
+services:
+  postgres:
+    image: pgvector/pgvector:pg16        # Postgres 16 + pgvector (needed from Epic 3)
+    environment:
+      POSTGRES_USER: jobpilot
+      POSTGRES_PASSWORD: jobpilot_dev_only
+      POSTGRES_DB: jobpilot_dev
+    ports: ["54329:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jobpilot -d jobpilot_dev"]
+      interval: 5s
+      retries: 10
+volumes:
+  pgdata:
