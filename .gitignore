@@ -5,3 +5,6 @@ node_modules/
 *.user
 appsettings.Local.json
 .tools/
+*.db
+*.db-shm
+*.db-wal

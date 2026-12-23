@@ -39,7 +39,7 @@ public class PostgresFixture : IDisposable
     public void Clean()
     {
         using var db = Factory!.CreateDbContext();
-        db.Database.ExecuteSqlRaw("TRUNCATE master_experience, qa_vault, search_profiles, job_listings, dead_letters RESTART IDENTITY");
+        db.Database.ExecuteSqlRaw("TRUNCATE master_experience, qa_vault, search_profiles, job_listings, dead_letters, job_matches, tailored_resumes, outreach_messages, applications RESTART IDENTITY");
     }
     public void Dispose() { }
 }

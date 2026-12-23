@@ -102,6 +102,38 @@ namespace JobPilot.Api.Persistence.Migrations
                     b.ToTable("job_listings", (string)null);
                 });
 
+            modelBuilder.Entity("JobPilot.Api.Persistence.ApplicationRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CanonicalHash")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("JobListingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "JobListingId")
+                        .IsUnique();
+
+                    b.ToTable("applications", (string)null);
+                });
+
             modelBuilder.Entity("JobPilot.Api.Persistence.DeadLetterRow", b =>
                 {
                     b.Property<long>("Id")
@@ -138,6 +170,37 @@ namespace JobPilot.Api.Persistence.Migrations
                     b.ToTable("dead_letters", (string)null);
                 });
 
+            modelBuilder.Entity("JobPilot.Api.Persistence.JobMatchRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("FitScore")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("JobListingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "JobListingId");
+
+                    b.ToTable("job_matches", (string)null);
+                });
+
             modelBuilder.Entity("JobPilot.Api.Persistence.MasterExperienceRow", b =>
                 {
                     b.Property<string>("UserId")
@@ -156,6 +219,30 @@ namespace JobPilot.Api.Persistence.Migrations
                     b.HasKey("UserId");
 
                     b.ToTable("master_experience", (string)null);
+                });
+
+            modelBuilder.Entity("JobPilot.Api.Persistence.OutreachMessageRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("JobListingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "JobListingId");
+
+                    b.ToTable("outreach_messages", (string)null);
                 });
 
             modelBuilder.Entity("JobPilot.Api.Persistence.QaVaultRow", b =>
@@ -255,6 +342,36 @@ namespace JobPilot.Api.Persistence.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("search_profiles", (string)null);
+                });
+
+            modelBuilder.Entity("JobPilot.Api.Persistence.TailoredResumeRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("JobListingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "JobListingId");
+
+                    b.ToTable("tailored_resumes", (string)null);
                 });
 #pragma warning restore 612, 618
         }
